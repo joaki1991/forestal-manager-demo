@@ -117,6 +117,10 @@ def interpretar_respuesta(contenido: bytes, codigo_http: int) -> RespuestaCatast
     if _nombre_local(raiz.tag) != "FeatureCollection":
         return _fallida("La respuesta del Catastro no contiene una colección de parcelas.")
 
+    motivo_recuentos = _motivo_recuentos(raiz)
+    if motivo_recuentos is not None:
+        return _fallida(motivo_recuentos)
+
     parcelas: list[ParcelaCatastro] = []
     for elemento in raiz.iter():
         if _nombre_local(elemento.tag) != "CadastralParcel":
@@ -249,6 +253,33 @@ def _leer_anillo(contenedor: ET.Element, refcat: str) -> list[tuple[float, float
 
     # El Catastro envía (lat, lon); Shapely y el resto del proyecto usan (lon, lat).
     return [(valores[i + 1], valores[i]) for i in range(0, len(valores), 2)]
+
+
+def _motivo_recuentos(raiz: ET.Element) -> str | None:
+    """Detecta respuestas truncadas comparando los recuentos declarados.
+
+    El WFS publica ``numberMatched`` y ``numberReturned``. Si ambos están y no
+    coinciden, la respuesta está incompleta. Si falta alguno, no se puede
+    comprobar y se mantiene el comportamiento normal.
+    """
+    matched = raiz.get("numberMatched")
+    returned = raiz.get("numberReturned")
+    if matched is None or returned is None:
+        return None
+
+    try:
+        esperadas = int(matched)
+        recibidas = int(returned)
+    except ValueError:
+        return "La respuesta del Catastro tiene un recuento de parcelas no válido."
+
+    if esperadas == recibidas:
+        return None
+
+    return (
+        "El Catastro ha devuelto una respuesta incompleta: "
+        f"esperaba {esperadas} parcelas y ha entregado {recibidas}."
+    )
 
 
 def _es_exception_report(raiz: ET.Element) -> bool:

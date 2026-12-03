@@ -15,7 +15,7 @@ SQLAlchemy y sin red en los tests.
 | Archivo | Cambio |
 |---|---|
 | `backend/src/app/catastro.py` | Nuevo: cliente WFS, parseo GML y clasificación |
-| `backend/tests/unit/test_catastro.py` | Nuevo: 18 tests unitarios |
+| `backend/tests/unit/test_catastro.py` | Nuevo: 20 tests unitarios |
 | `backend/tests/fixtures/catastro_ok.xml` | 3 parcelas sintéticas: simple, con hueco y multiparte |
 | `backend/tests/fixtures/catastro_vacio.xml` | `ExceptionReport` con «No records founded» |
 | `backend/tests/fixtures/catastro_error.xml` | `ExceptionReport` distinto |
@@ -45,6 +45,7 @@ dependencias: `httpx` ya estaba en el proyecto.
 | 10 | Tests sin red ni Catastro real | RF-10 | ✔ |
 | 11 | Sin dependencias de FastAPI ni SQLAlchemy | Arquitectura | ✔ |
 | 12 | Sin reparar geometrías de parcela | §6.6 | ✔ |
+| 13 | `numberMatched` y `numberReturned` distintos → `fallida` | RF-09 | ✔ |
 
 ## 4. Decisiones técnicas
 
@@ -93,6 +94,7 @@ La inversión está concentrada en `_leer_anillo` y en `consultar_por_bbox`.
 |---|---|---|
 | `FeatureCollection` con ≥ 1 parcela válida | `ok` | `None` |
 | `FeatureCollection` sin parcelas | `vacio` | `None` |
+| `FeatureCollection` con recuentos declarados distintos | `fallida` | respuesta incompleta |
 | `ExceptionReport` con «No records founded» (sin distinguir mayúsculas) | `vacio` | `None` |
 | Cualquier otro `ExceptionReport` | `fallida` | texto del servicio, recortado |
 | HTTP ≠ 200 | `fallida` | código HTTP |
@@ -102,6 +104,15 @@ La inversión está concentrada en `_leer_anillo` y en `consultar_por_bbox`.
 
 Si una parcela falla, se descarta **toda** la respuesta: `parcelas` queda vacía.
 No se devuelven resultados parciales.
+
+### Detección de truncamiento
+
+El WFS publica `numberMatched` y `numberReturned` en la raíz de la
+`FeatureCollection`. Si ambos están presentes y no coinciden, la respuesta se
+clasifica como `fallida` y el motivo indica cuántas parcelas esperaba el servicio y
+cuántas entregó. No se pagina ni se reintenta: se prefiere una capa `fallida` a
+analizar la finca sobre datos incompletos. Si falta alguno de los dos atributos, no
+se puede comprobar y se mantiene el comportamiento anterior.
 
 ### Validación de datos
 
@@ -168,13 +179,13 @@ clasificación por contenido y el parseo de una respuesta de 43 KB con 19 parcel
 
 ```text
 $ docker compose run --rm backend pytest tests/unit/test_catastro.py -q
-..................                                                       [100%]
-18 passed
+....................                                                     [100%]
+20 passed
 ```
 
 ```text
 $ docker compose run --rm backend pytest
-37 passed, 1 warning in 3.19s
+39 passed, 1 warning in 3.19s
 ```
 
 ```text
@@ -193,6 +204,8 @@ El warning es el mismo de Starlette/AnyIO documentado en sprints anteriores.
 | `test_poslist_se_invierte_a_longitud_latitud` | bounds en `(lon, lat)`, falla si se invierte |
 | `test_varias_parcelas_se_interpretan_todas` | 3 parcelas, áreas y tipos |
 | `test_featurecollection_vacia_es_vacio` | colección sin miembros → `vacio` |
+| `test_respuesta_truncada_es_fallida` | `numberMatched=2` y `numberReturned=1` → `fallida` |
+| `test_sin_recuentos_se_mantiene_el_comportamiento` | sin atributos de recuento → `ok` |
 | `test_exceptionreport_sin_registros_es_vacio` | «No records founded» → `vacio` |
 | `test_exceptionreport_distinto_es_fallida` | otro error → `fallida` |
 | `test_http_no_200_es_fallida` | 500 con XML válido → `fallida` |
@@ -212,9 +225,10 @@ El warning es el mismo de Starlette/AnyIO documentado en sprints anteriores.
 
 - **Solo `posList` 2D.** El servicio real devuelve dimensión 2; una respuesta 3D se
   rechaza en lugar de interpretarse a medias.
-- **Sin paginación.** Se interpreta la respuesta completa. Si el WFS truncara
-  resultados (`numberMatched > numberReturned`), no se detectaría; para el bbox de
-  una finca el volumen es pequeño (19 parcelas en la prueba).
+- **Sin paginación, con detección de truncamiento.** Si el WFS publica
+  `numberMatched` y `numberReturned` y no coinciden, la respuesta es `fallida`.
+  Si falta alguno de los dos atributos, no se puede comprobar y se interpreta lo
+  recibido. No se hacen peticiones adicionales para completar la respuesta.
 - **Cualquier parcela inválida invalida la capa.** Es deliberado: se prefiere
   `fallida` a analizar una finca con parcelas descartadas en silencio.
 - **`uom` distinto de `m2` se rechaza**, para no mezclar unidades.
@@ -230,7 +244,7 @@ El warning es el mismo de Starlette/AnyIO documentado en sprints anteriores.
 ## 8. Resumen
 
 **Hecho:** cliente WFS completo, con consulta por bbox y por referencia, parseo de
-GML 3.2 con huecos y multiparte, tres estados, motivos legibles y 18 tests sin
+GML 3.2 con huecos y multiparte, tres estados, motivos legibles y 20 tests sin
 red. P3 cerrado.
 
 **No hecho:** intersección con la finca, porcentajes, persistencia de la capa y API

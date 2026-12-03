@@ -108,6 +108,24 @@ def test_featurecollection_vacia_es_vacio() -> None:
     assert respuesta.motivo is None
 
 
+def test_respuesta_truncada_es_fallida() -> None:
+    respuesta = interpretar_respuesta(_fixture("catastro_truncado.xml"), 200)
+
+    assert respuesta.estado == "fallida"
+    assert respuesta.parcelas == ()
+    assert respuesta.motivo is not None
+    assert "respuesta incompleta" in respuesta.motivo
+    assert "esperaba 2" in respuesta.motivo
+    assert "ha entregado 1" in respuesta.motivo
+
+
+def test_sin_recuentos_se_mantiene_el_comportamiento() -> None:
+    respuesta = interpretar_respuesta(_xml_parcela(), 200)
+
+    assert respuesta.estado == "ok"
+    assert len(respuesta.parcelas) == 1
+
+
 def test_exceptionreport_sin_registros_es_vacio() -> None:
     respuesta = interpretar_respuesta(_fixture("catastro_vacio.xml"), 200)
 

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- Fixture sintetico: el servicio declara dos parcelas y entrega una. -->
+<FeatureCollection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:gml="http://www.opengis.net/gml/3.2"
+    xmlns:cp="http://inspire.ec.europa.eu/schemas/cp/4.0"
+    xmlns="http://www.opengis.net/wfs/2.0"
+    numberMatched="2" numberReturned="1">
+  <member>
+    <cp:CadastralParcel gml:id="ES.SDGC.CP.00000A00000001">
+      <cp:areaValue uom="m2">1851</cp:areaValue>
+      <cp:geometry>
+        <gml:MultiSurface>
+          <gml:surfaceMember>
+            <gml:Surface>
+              <gml:patches>
+                <gml:PolygonPatch>
+                  <gml:exterior>
+                    <gml:LinearRing>
+                      <gml:posList srsDimension="2" count="5">40.420 -3.710 40.420 -3.700 40.425 -3.700 40.425 -3.710 40.420 -3.710</gml:posList>
+                    </gml:LinearRing>
+                  </gml:exterior>
+                </gml:PolygonPatch>
+              </gml:patches>
+            </gml:Surface>
+          </gml:surfaceMember>
+        </gml:MultiSurface>
+      </cp:geometry>
+      <cp:nationalCadastralReference>00000A00000001</cp:nationalCadastralReference>
+    </cp:CadastralParcel>
+  </member>
+</FeatureCollection>
