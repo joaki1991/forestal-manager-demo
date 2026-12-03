@@ -3,9 +3,9 @@
 Demo de gestión forestal que cruza fincas con parcelas del Catastro. Resuelve la
 prueba técnica descrita en [`docs/PRUEBA_TECNICA.md`](docs/PRUEBA_TECNICA.md).
 
-> **Estado: Sprint 4 de 7.** La API permite dar de alta fincas, calcular su
-> superficie y cruzar el límite con las parcelas del Catastro. Faltan la Parte A
-> (`resultados.json`), el frontend y la documentación final. Ver
+> **Estado: Sprint 5 de 7.** La API y la Parte A funcionan: se pueden dar de alta
+> fincas, analizarlas y generar `resultados.json` y `RESULTADOS.md` con datos
+> reales. Faltan el frontend y el cierre documental. Ver
 > [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Requisitos
@@ -61,6 +61,26 @@ EPSG:4326) para el futuro mapa Leaflet.
 
 El contrato exacto está en el enunciado y en [`AGENTS.md`](AGENTS.md) §4.
 
+## Parte A: resultados
+
+```bash
+docker compose run --rm backend python scripts/resultados.py
+```
+
+Genera en la raíz del repositorio:
+
+- **`resultados.json`**: estructura exacta del enunciado (superficie de Los
+  Pinarejos, parcelas que ocupa, dos parcelas por referencia y finca dudosa).
+- **`RESULTADOS.md`**: método, CRS y transformaciones, comprobación de las sumas,
+  comparación con `cp:areaValue`, rechazo de la finca dudosa y limitaciones.
+
+El comando consulta el WFS real del Catastro, así que necesita salida a Internet.
+Si el Catastro falla, termina con código 1 y **no escribe resultados parciales**.
+El destino se puede cambiar con `--salida` o con la variable `RESULTADOS_DIR`.
+
+Los números publicados proceden de la ejecución real; no hay valores simulados.
+Los tests de la Parte A usan `httpx.MockTransport` y fixtures sintéticos.
+
 ## Tests
 
 Se ejecutan contra un PostgreSQL real (nunca SQLite). El propio test crea la base
@@ -91,7 +111,10 @@ backend/
     geo.py       # CRS, reproyección, huso, superficies y validez
     catastro.py  # cliente WFS y parseo del GML
     services.py  # recorte, porcentajes y alta con persistencia
+    parte_a.py   # cálculo y redacción de la Parte A
     api.py       # endpoints
+  scripts/
+    resultados.py  # comando que genera resultados.json y RESULTADOS.md
   tests/
 docs/
   PRUEBA_TECNICA.md
@@ -119,15 +142,17 @@ docs/
 
 ## Limitaciones actuales
 
-- Sin Parte A: todavía no existe el comando que genera `resultados.json` (Sprint 5).
 - Sin frontend: la API ya devuelve las geometrías para el mapa, pero no hay
   interfaz React/Leaflet (Sprint 6).
+- La Parte A depende de que el WFS del Catastro esté disponible; si falla, no se
+  publican resultados parciales.
+- `cp:areaValue` y la geometría no tienen por qué coincidir; `RESULTADOS.md`
+  publica ambos valores y no los corrige.
+- La suma de `pct_finca` no se fuerza a 100 %: huecos, solapes y diferencias de
+  transformación se reflejan tal cual.
 - El catastro se consulta por el rectángulo de la finca y se recorta en Python;
   no se pagina ni se hacen peticiones adicionales si la respuesta llega truncada:
   en ese caso la capa queda `fallida`.
-- Los porcentajes se calculan con la geometría, no con `cp:areaValue`, y no se
-  fuerzan a sumar 100 %: si el Catastro tiene huecos o solapes, se reflejan tal
-  cual.
 - Sin Alembic: un cambio de columnas obliga a recrear el volumen
   (`docker compose down -v`). Ya ocurrió al añadir las geometrías del mapa en el
   Sprint 4.

@@ -11,6 +11,7 @@ COPY src ./src
 RUN pip install --no-cache-dir -e ".[dev]"
 
 COPY tests ./tests
+COPY scripts ./scripts
 
 EXPOSE 8000
 

@@ -33,6 +33,7 @@ class ParcelaAnalizada:
     """Parte de una parcela dentro de la finca, ya redondeada."""
 
     refcat: str
+    area_comun_m2: float
     ha_dentro: float
     pct_finca: float
     pct_parcela: float
@@ -52,6 +53,7 @@ class ResultadoAnalisis:
     parcelas: tuple[ParcelaAnalizada, ...]
     capa: CapaAnalisis
     geometria_wgs84: str
+    analisis_geometrico: geo.AnalisisGeometrico
 
 
 def analizar_finca(
@@ -80,6 +82,7 @@ def analizar_finca(
             parcelas=(),
             capa=CapaAnalisis(estado=respuesta.estado, motivo=respuesta.motivo),
             geometria_wgs84=geometria_wgs84,
+            analisis_geometrico=analisis,
         )
 
     return ResultadoAnalisis(
@@ -88,6 +91,7 @@ def analizar_finca(
         parcelas=tuple(recortar_parcelas(analisis, respuesta.parcelas)),
         capa=CapaAnalisis(estado="ok"),
         geometria_wgs84=geometria_wgs84,
+        analisis_geometrico=analisis,
     )
 
 
@@ -127,6 +131,7 @@ def recortar_parcelas(
         resultado.append(
             ParcelaAnalizada(
                 refcat=parcela.refcat,
+                area_comun_m2=area_comun,
                 ha_dentro=round(area_comun / geo.M2_POR_HA, DECIMALES),
                 pct_finca=round(area_comun / area_finca * PORCENTAJE_TOTAL, DECIMALES),
                 pct_parcela=round(area_comun / area_parcela * PORCENTAJE_TOTAL, DECIMALES),
