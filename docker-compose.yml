@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-forestal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-forestal}
+      POSTGRES_DB: ${POSTGRES_DB:-forestal}
+    ports:
+      # 5439 en el host para no chocar con otros PostgreSQL locales o de Docker.
+      - "${POSTGRES_PORT:-5439}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-forestal} -d ${POSTGRES_DB:-forestal}
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-forestal}:${POSTGRES_PASSWORD:-forestal}@db:5432/${POSTGRES_DB:-forestal}
+      CATASTRO_WFS_URL: ${CATASTRO_WFS_URL:-http://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  pgdata:
