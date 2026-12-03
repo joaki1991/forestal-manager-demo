@@ -51,6 +51,7 @@ class FincaResumen(BaseModel):
     id: int
     nombre: str
     superficie_ha: float
+    estado_catastro: Literal["ok", "vacio", "fallida"] | None = None
 
 
 class FincaOut(FincaResumen):

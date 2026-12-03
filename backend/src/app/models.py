@@ -27,4 +27,12 @@ class Finca(Base):
         """WKT de la finca en EPSG:4326 para el mapa."""
         return self.geometria_wgs84_wkt
 
+    @property
+    def estado_catastro(self) -> str | None:
+        """Estado de la capa del Catastro, para el listado del frontend."""
+        for capa in self.capas:
+            if capa.get("capa") == "catastro":
+                return capa.get("estado")
+        return None
+
     creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -3,9 +3,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import router
+from app.config import settings
 from app.db import init_db
 from app.geo import ErrorGeoespacial
 
@@ -32,6 +34,12 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(router)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.lista_cors,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 def _mensaje_validacion(exc: RequestValidationError) -> str:

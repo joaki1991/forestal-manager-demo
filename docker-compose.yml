@@ -24,6 +24,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-forestal}:${POSTGRES_PASSWORD:-forestal}@db:5432/${POSTGRES_DB:-forestal}
       CATASTRO_WFS_URL: ${CATASTRO_WFS_URL:-http://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     depends_on:
       db:
         condition: service_healthy
@@ -35,5 +36,22 @@ services:
       - ./:/repo
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      # El navegador llama al backend publicado en el host, no al nombre del servicio.
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      # Conserva los node_modules de la imagen y evita mezclarlos con el host.
+      - node_modules:/app/node_modules
+    command: npm run dev -- --host 0.0.0.0
+
 volumes:
   pgdata:
+  node_modules:

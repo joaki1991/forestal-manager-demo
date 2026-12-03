@@ -198,7 +198,8 @@ def test_listado_y_detalle_reflejan_el_alta(client, simular_catastro) -> None:
     listado = client.get("/fincas")
     assert listado.status_code == 200
     [resumen] = listado.json()
-    assert set(resumen) == {"id", "nombre", "superficie_ha"}
+    assert set(resumen) == {"id", "nombre", "superficie_ha", "estado_catastro"}
+    assert resumen["estado_catastro"] == "ok"
     assert resumen["id"] == creada["id"]
 
     detalle = client.get(f"/fincas/{creada['id']}")
