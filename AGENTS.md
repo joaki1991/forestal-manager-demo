@@ -432,10 +432,11 @@ Pendientes:
 
 | # | Decisión | Estado |
 |---|---|---|
-| P1 | Método de superficie: UTM del huso vs. geodésica | A cerrar en Sprint 1 |
-| P2 | Precisión y redondeo de los números publicados | A cerrar en Sprint 1 |
+| P1 | Método de superficie: UTM del huso vs. geodésica | Resuelto: UTM + comprobación geodésica |
+| P2 | Precisión y redondeo de los números publicados | Sprint 2 |
 | P3 | Estrategia de simulación del Catastro en tests (stub local vs. transporte) | A cerrar en Sprint 2 |
-| P4 | Normalizar `&amp;` → `&` en el enunciado copiado | Pendiente de autorización |
+| P4 | Normalizar `&amp;` → `&` en el enunciado copiado | Resuelto |
+| P5 | Normalizar el `422` de validación a `{"detail": "<texto>"}` | Sprint 4 |
 
 ---
 

@@ -132,3 +132,91 @@ $ docker compose exec -T db psql -U forestal -d forestal -c "\dt"
 
 Sprint 2: núcleo geoespacial (`geo.py`) con CRS obligatorio, validez, orden de
 coordenadas, ED50→ETRS89, huso UTM y superficies, con sus unit tests.
+
+---
+
+## 7. Auditoría (4 de diciembre de 2026)
+
+Revisión sin cambios de código. Las comprobaciones se hicieron con el stack
+levantado y con una finca sintética de auditoría, eliminada al recrear el volumen.
+
+| # | Comprobación | Resultado |
+|---|---|---|
+| 1 | Persistencia tras reiniciar el backend | ✔ la finca sigue en PostgreSQL (volumen `pgdata`) |
+| 2 | Aislamiento de los tests | ✔ `forestal` intacta; `forestal_test` separada y vacía tras la suite |
+| 3 | `.env` y credenciales | ✔ `.env` no existe, está ignorado y no aparece en el historial |
+| 4 | Contrato JSON de los endpoints | ✔ claves y tipos exactos; `404` con `detail` de texto |
+| 5 | Cuatro tests y warning de Pytest | ✔ 4 passed; warning de Starlette/AnyIO, ajeno al proyecto |
+| 6 | Arranque desde cero y espera a PostgreSQL | ✔ `db Healthy` antes de crear el backend |
+
+### Persistencia
+
+Se insertó una finca sintética (`AUDITORIA sintetica`, cuadrado de 100×100 m sin
+relación con el Catastro), se leyó por API, se reinició el contenedor del backend
+y se volvió a leer. El listado y el detalle devolvieron el mismo registro antes y
+después del reinicio: los datos viven en el volumen, no en memoria.
+
+### Aislamiento
+
+La fila de auditoría se usó como canaria. Antes de `pytest`: 1 fila en `forestal`.
+Después: la misma fila, y `forestal_test` con 0 filas. `conftest.py` deriva
+`<nombre>_test` de `DATABASE_URL` y fija la variable antes de importar la app, de
+modo que el engine de test apunta a otra base. Los tests no tocan desarrollo.
+
+### Seguridad
+
+- `.env` no existe en el repositorio, está ignorado por `.gitignore` y no aparece
+  en ningún commit del historial.
+- El único fichero de entorno versionado es `.env.example`, con
+  `POSTGRES_PASSWORD=forestal`, un valor de desarrollo que no da acceso a nada.
+- Sin claves privadas, tokens, direcciones de correo ni cadenas de conexión
+  reales en el contenido versionado.
+
+### Contrato
+
+| Petición | Respuesta verificada |
+|---|---|
+| `GET /fincas` | `200` con array y exactamente `{id, nombre, superficie_ha}` |
+| `GET /fincas/{id}` | `200` con `{id, nombre, superficie_ha, parcelas, capas}` |
+| `GET /fincas/9999` | `404` con `{"detail": "<texto>"}` |
+| `POST /fincas` | `405` (fuera del alcance del sprint) |
+
+`GET /fincas/abc` devuelve el `422` por defecto de FastAPI, con `detail` como
+lista. No incumple el enunciado (solo exige `404` si la finca no existe), pero es
+una inconsistencia con el contrato de errores. Ver mejoras pendientes.
+
+### Tests y warning
+
+Los cuatro tests cubren: listado vacío, claves exactas del listado, detalle de una
+finca existente y `404` con `detail` de tipo texto. Todos contra PostgreSQL real.
+
+El warning de Pytest procede de Starlette 0.41.3 con AnyIO 4.16.0: su `TestClient`
+usa el alias `anyio.abc.BlockingPortal`, que AnyIO marcó como obsoleto. No afecta
+a la aplicación ni a los resultados y desaparecerá al actualizar Starlette.
+
+### Docker
+
+Con `down -v` y `up -d --build`, el orden observado fue `db Starting`, `db
+Healthy`, `backend Starting`, `backend Started`. La espera es efectiva por
+`depends_on: condition: service_healthy` y el `pg_isready` del healthcheck.
+
+---
+
+## 8. Mejoras pendientes
+
+| # | Mejora | Sprint |
+|---|---|---|
+| M1 | Normalizar el `422` de validación a `{"detail": "<texto>"}` con un manejador único | Sprint 4 |
+| M2 | Exponer la geometría de la finca y de las parcelas recortadas para el mapa | Sprints 4 y 6 |
+| M3 | Revisar el warning de Starlette/AnyIO al actualizar dependencias | Sin fecha (no bloquea) |
+
+M1 es necesaria además para el contrato de `POST /fincas`, que exige `detail` como
+cadena. Se implementará junto al alta, no antes.
+
+---
+
+## 9. Cierre
+
+Sprint 1 auditado y aprobado. Commits publicados en `main` con el historial del
+sprint; sin cambios de código en esta revisión.
+
