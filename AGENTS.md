@@ -435,7 +435,7 @@ Pendientes:
 |---|---|---|
 | P1 | Método de superficie: UTM del huso vs. geodésica | Resuelto: UTM + comprobación geodésica |
 | P2 | Precisión y redondeo de los números publicados | Resuelto: ha con 4 decimales |
-| P3 | Estrategia de simulación del Catastro en tests (stub local vs. transporte) | A cerrar en Sprint 2 |
+| P3 | Estrategia de simulación del Catastro en tests (stub local vs. transporte) | Resuelto: fixtures sintéticos + `httpx.MockTransport` (Sprint 3) |
 | P4 | Normalizar `&amp;` → `&` en el enunciado copiado | Resuelto |
 | P5 | Normalizar el `422` de validación a `{"detail": "<texto>"}` | Sprint 4 |
 

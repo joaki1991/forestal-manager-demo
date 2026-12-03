@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- Fixture sintetico: los prefijos son distintos, las URIs son las mismas. -->
+<wfs2:FeatureCollection xmlns:wfs2="http://www.opengis.net/wfs/2.0"
+    xmlns:cp2="http://inspire.ec.europa.eu/schemas/cp/4.0"
+    xmlns:gml2="http://www.opengis.net/gml/3.2"
+    numberMatched="1" numberReturned="1">
+  <wfs2:member>
+    <cp2:CadastralParcel gml2:id="ES.SDGC.CP.00000A00000009">
+      <cp2:areaValue uom="m2">1600.25</cp2:areaValue>
+      <cp2:geometry>
+        <gml2:MultiSurface>
+          <gml2:surfaceMember>
+            <gml2:Surface>
+              <gml2:patches>
+                <gml2:PolygonPatch>
+                  <gml2:exterior>
+                    <gml2:LinearRing>
+                      <gml2:posList srsDimension="2" count="5">40.410 -3.720 40.410 -3.710 40.420 -3.710 40.420 -3.720 40.410 -3.720</gml2:posList>
+                    </gml2:LinearRing>
+                  </gml2:exterior>
+                </gml2:PolygonPatch>
+              </gml2:patches>
+            </gml2:Surface>
+          </gml2:surfaceMember>
+        </gml2:MultiSurface>
+      </cp2:geometry>
+      <cp2:nationalCadastralReference>00000A00000009</cp2:nationalCadastralReference>
+    </cp2:CadastralParcel>
+  </wfs2:member>
+</wfs2:FeatureCollection>
