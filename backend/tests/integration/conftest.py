@@ -34,7 +34,11 @@ def _base_de_datos() -> None:
     admin.dispose()
 
     from app.db import engine, init_db
+    from app.models import Base
 
+    # La BD de test es desechable: se recrea el esquema en cada sesión para que
+    # los cambios de columnas se apliquen sin Alembic.
+    Base.metadata.drop_all(bind=engine)
     init_db()
     yield
     engine.dispose()

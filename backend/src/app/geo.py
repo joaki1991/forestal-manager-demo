@@ -24,6 +24,7 @@ from shapely.ops import transform
 from shapely.validation import explain_validity
 
 EPSG_ETRS89_GEOGRAFICO = 4258
+EPSG_WGS84 = 4326
 EPSG_UTM_BASE = 25800
 HUSO_MIN = 28
 HUSO_MAX = 31

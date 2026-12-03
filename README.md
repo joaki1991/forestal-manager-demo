@@ -3,9 +3,10 @@
 Demo de gestión forestal que cruza fincas con parcelas del Catastro. Resuelve la
 prueba técnica descrita en [`docs/PRUEBA_TECNICA.md`](docs/PRUEBA_TECNICA.md).
 
-> **Estado: Sprint 1 de 7.** La infraestructura y los endpoints de lectura
-> funcionan. `POST /fincas`, el análisis geoespacial y el frontend llegan en los
-> siguientes sprints. Ver [`docs/PLAN.md`](docs/PLAN.md).
+> **Estado: Sprint 4 de 7.** La API permite dar de alta fincas, calcular su
+> superficie y cruzar el límite con las parcelas del Catastro. Faltan la Parte A
+> (`resultados.json`), el frontend y la documentación final. Ver
+> [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Requisitos
 
@@ -44,29 +45,37 @@ Si se quiere borrar también la base de datos:
 docker compose down -v
 ```
 
-## Endpoints (Sprint 1)
+## Endpoints
 
 | Método | Ruta | Estado |
 |---|---|---|
 | `GET` | `/fincas` | Implementado. `200` con `[{id, nombre, superficie_ha}]` |
 | `GET` | `/fincas/{id}` | Implementado. `200` con la finca o `404` |
-| `POST` | `/fincas` | Pendiente (Sprint 4) |
+| `POST` | `/fincas` | Implementado. `201` con la finca analizada; `4xx` con `{detail}` |
+
+El alta guarda la finca **aunque el Catastro falle**, con
+`capas: [{capa: "catastro", estado: "fallida", motivo: "..."}]`. Además del
+contrato, la respuesta incluye `geometria_wgs84` (WKT en EPSG:4326) y
+`parcelas_recortadas` (la parte de cada parcela dentro de la finca, también en
+EPSG:4326) para el futuro mapa Leaflet.
 
 El contrato exacto está en el enunciado y en [`AGENTS.md`](AGENTS.md) §4.
 
 ## Tests
 
 Se ejecutan contra un PostgreSQL real (nunca SQLite). El propio test crea la base
-de datos `forestal_test` a partir de `DATABASE_URL` y limpia la tabla entre casos:
+de datos `forestal_test` a partir de `DATABASE_URL`, recrea su esquema y limpia la
+tabla entre casos:
 
 ```bash
 docker compose run --rm backend pytest
 ```
 
-Lint:
+Lint y formato:
 
 ```bash
 docker compose run --rm backend ruff check .
+docker compose run --rm backend ruff format --check .
 ```
 
 ## Estructura
@@ -79,6 +88,9 @@ backend/
     db.py        # engine, sesión y creación de esquema
     models.py    # tablas SQLAlchemy
     schemas.py   # contratos Pydantic
+    geo.py       # CRS, reproyección, huso, superficies y validez
+    catastro.py  # cliente WFS y parseo del GML
+    services.py  # recorte, porcentajes y alta con persistencia
     api.py       # endpoints
   tests/
 docs/
@@ -107,6 +119,16 @@ docs/
 
 ## Limitaciones actuales
 
-- Solo lectura: no hay alta de fincas todavía.
-- Sin análisis geoespacial ni Catastro (Sprints 2–4).
-- Sin frontend (Sprint 6).
+- Sin Parte A: todavía no existe el comando que genera `resultados.json` (Sprint 5).
+- Sin frontend: la API ya devuelve las geometrías para el mapa, pero no hay
+  interfaz React/Leaflet (Sprint 6).
+- El catastro se consulta por el rectángulo de la finca y se recorta en Python;
+  no se pagina ni se hacen peticiones adicionales si la respuesta llega truncada:
+  en ese caso la capa queda `fallida`.
+- Los porcentajes se calculan con la geometría, no con `cp:areaValue`, y no se
+  fuerzan a sumar 100 %: si el Catastro tiene huecos o solapes, se reflejan tal
+  cual.
+- Sin Alembic: un cambio de columnas obliga a recrear el volumen
+  (`docker compose down -v`). Ya ocurrió al añadir las geometrías del mapa en el
+  Sprint 4.
+- Sin autenticación ni despliegue en producción: es una demo de la prueba.

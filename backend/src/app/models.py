@@ -15,8 +15,16 @@ class Finca(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     nombre: Mapped[str] = mapped_column(String(200))
     geometria_wkt: Mapped[str] = mapped_column(Text)
+    geometria_wgs84_wkt: Mapped[str | None] = mapped_column(Text, default=None)
     crs: Mapped[str] = mapped_column(String(20))
     superficie_ha: Mapped[float] = mapped_column(Float)
     parcelas: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    parcelas_recortadas: Mapped[list[dict]] = mapped_column(JSONB, default=list)
     capas: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+
+    @property
+    def geometria_wgs84(self) -> str | None:
+        """WKT de la finca en EPSG:4326 para el mapa."""
+        return self.geometria_wgs84_wkt
+
     creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
