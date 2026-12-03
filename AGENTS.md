@@ -4,8 +4,9 @@ Guía de trabajo para agentes de IA y personas que colaboran en este repositorio
 Es de **obligado cumplimiento**. Si una instrucción de este documento entra en
 conflicto con una petición puntual, se detiene la implementación y se pregunta.
 
-Idioma de trabajo: **español** (código, nombres de variables y comentarios en
-inglés; documentación, commits y comunicación en español).
+Idioma de trabajo: **español** (nombres de dominio en español, coherentes con el
+contrato de la API; términos técnicos estándar en inglés cuando no haya un
+equivalente claro. Documentación, commits y comunicación en español).
 
 **Restricción global: la prueba se entrega el domingo 6 de diciembre a las 23:59 y
 debe completarse en 4–6 horas de trabajo efectivo.** Al llegar a 6 horas se para y
@@ -433,7 +434,7 @@ Pendientes:
 | # | Decisión | Estado |
 |---|---|---|
 | P1 | Método de superficie: UTM del huso vs. geodésica | Resuelto: UTM + comprobación geodésica |
-| P2 | Precisión y redondeo de los números publicados | Sprint 2 |
+| P2 | Precisión y redondeo de los números publicados | Resuelto: ha con 4 decimales |
 | P3 | Estrategia de simulación del Catastro en tests (stub local vs. transporte) | A cerrar en Sprint 2 |
 | P4 | Normalizar `&amp;` → `&` en el enunciado copiado | Resuelto |
 | P5 | Normalizar el `422` de validación a `{"detail": "<texto>"}` | Sprint 4 |
