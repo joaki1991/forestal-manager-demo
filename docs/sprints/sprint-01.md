@@ -135,7 +135,7 @@ coordenadas, ED50→ETRS89, huso UTM y superficies, con sus unit tests.
 
 ---
 
-## 7. Auditoría (4 de diciembre de 2026)
+## 7. Auditoría (3 de diciembre de 2026)
 
 Revisión sin cambios de código. Las comprobaciones se hicieron con el stack
 levantado y con una finca sintética de auditoría, eliminada al recrear el volumen.
