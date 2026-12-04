@@ -1,6 +1,6 @@
 # Resultados de la Parte A
 
-> Documento generado por `backend/scripts/resultados.py` el 03/12/2026 a las 19:28 UTC.
+> Documento generado por `backend/scripts/resultados.py` el 04/12/2026 a las 21:08 UTC.
 > Todos los números proceden de una ejecución real contra el WFS del Catastro.
 > No se edita a mano: se regenera al ejecutar el comando.
 

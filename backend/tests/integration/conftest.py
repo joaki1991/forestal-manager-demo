@@ -2,18 +2,44 @@
 """Configuración compartida de los tests.
 
 Los tests de integración usan un PostgreSQL real. Se deriva una base de datos
-aparte (`<nombre>_test`) a partir de DATABASE_URL para no tocar la de desarrollo,
-y se crea si no existe. La variable se fija antes de importar la app para que el
-engine apunte ahí.
+aparte (`<nombre>_test`) a partir de DATABASE_URL (o del `.env` del directorio de
+trabajo) para no tocar la de desarrollo, y se crea si no existe. La variable se
+fija antes de importar la app para que el engine apunte ahí.
 """
 
 import os
+from pathlib import Path
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 _URL_POR_DEFECTO = "postgresql+psycopg://forestal:forestal@localhost:5439/forestal"
-_url_base = make_url(os.getenv("DATABASE_URL", _URL_POR_DEFECTO))
+
+
+def _url_de_entorno() -> str:
+    """DATABASE_URL del entorno o, si no está, del `.env` del directorio actual.
+
+    La aplicación lee `.env` con pydantic-settings, pero este conftest se ejecuta
+    antes de importarla. Sin Docker es habitual configurar solo `backend/.env`;
+    así los tests usan la misma base que la aplicación. La variable de entorno
+    sigue teniendo prioridad.
+    """
+    valor = os.getenv("DATABASE_URL")
+    if valor:
+        return valor
+
+    archivo = Path(".env")
+    if archivo.is_file():
+        # utf-8-sig tolera el BOM que añaden algunos editores de Windows.
+        for linea in archivo.read_text(encoding="utf-8-sig").splitlines():
+            clave, separador, resto = linea.strip().partition("=")
+            if separador and clave == "DATABASE_URL":
+                return resto.strip().strip('"').strip("'")
+
+    return _URL_POR_DEFECTO
+
+
+_url_base = make_url(_url_de_entorno())
 _url_test = _url_base.set(database=f"{_url_base.database}_test")
 os.environ["DATABASE_URL"] = _url_test.render_as_string(hide_password=False)
 
