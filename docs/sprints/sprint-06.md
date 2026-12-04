@@ -1,7 +1,7 @@
 # Sprint 06 — Interfaz React con mapa
 
 **Fecha:** 3 de diciembre de 2026
-**Duración:** 75 min estimados / ≈80 min reales
+**Duración:** 75 min estimados / ≈80 min reales + revisión final
 
 ## 1. Objetivo
 
@@ -117,35 +117,60 @@ $ npm test
 
 $ npm run build
 ✓ 48 modules transformed.
-dist/assets/index-*.css   35.67 kB │ gzip: 11.41 kB
-dist/assets/index-*.js   338.03 kB │ gzip: 102.93 kB
-✓ built in 4.21s
+dist/assets/index-*.css   35.81 kB │ gzip: 11.46 kB
+dist/assets/index-*.js   337.95 kB │ gzip: 102.89 kB
+✓ built in 3.82s
 ```
 
 `npm run build` ejecuta antes `tsc --noEmit` con `strict`, `noUnusedLocals` y
 `noUnusedParameters`: no hay errores de tipos.
 
-### Caso real: Los Pinarejos
+### Estado final de la base de datos
 
-Comprobado en el navegador con la API y el Catastro reales:
+Tres fincas, conservadas durante toda la revisión (las dos últimas creadas por el
+usuario para sus pruebas):
+
+| id | Nombre | Superficie | Parcelas | Suma `pct_finca` |
+|---:|---|---:|---:|---:|
+| 1 | Los Pinarejos | 13,6000 ha | 14 | 100,0006 % |
+| 4 | Los Pinarejos | 13,6000 ha | 14 | 100,0006 % |
+| 5 | Finca dudosa | 2,5377 ha | 52 | 78,1455 % |
+
+El listado muestra **3 fincas** y **29,74 ha** en total (13,6 + 13,6 + 2,5377),
+coherente con `GET /fincas`. «Finca dudosa» se conserva tal cual: su capa es `ok`,
+tiene 52 parcelas y la suma de porcentajes es 78,1455 % porque la cobertura del
+parcelario no es completa; no se corrige ni se fuerza a 100 %.
+
+### Comprobaciones finales
 
 | Comprobación | Resultado real |
 |---|---|
-| Listado | «Los Pinarejos», 13,60 ha, estado `OK` |
-| Detalle | 13,6000 ha y **14** parcelas |
-| Mapa | límite discontinuo y 14 parcelas coloreadas; encuadre automático |
-| Selección | fila resaltada y panel con `ha_dentro`, `% finca` y `% parcela` |
-| Alta real | finca creada, 14 parcelas y aviso de éxito (registro de prueba borrado después) |
-| Validación | tres mensajes al enviar vacío; CRS sin valor por defecto |
-| Consola | sin errores; teselas OSM cargadas |
+| Listado | 3 fincas con nombre, superficie y estado `OK` |
+| Estadísticas | 3 fincas y 29,74 ha, iguales a la suma de la API |
+| Detalle Los Pinarejos | 13,6000 ha, 14 parcelas, `Catastro OK` |
+| Detalle Finca dudosa | 2,5377 ha, 52 parcelas, `Catastro OK` |
+| Mapa | 52 parcelas más el límite de la finca; encuadre automático |
+| Selección | `0139402VK4703G`: 0,0195 ha, 0,77 % de la finca, 6,52 % de la parcela; fila y mapa resaltados |
+| Alta | un único registro nuevo, visible una sola vez; listado 3 → 4 y total 43,34 ha |
+| Consola | sin errores ni avisos de red |
+| Validación | los tres mensajes al enviar vacío; CRS sin valor por defecto |
 
-La superficie y los porcentajes coinciden con los publicados en `RESULTADOS.md`
-(13,6 ha y suma de `pct_finca` 100,0006 %). El frontend no recalcula nada: pinta lo
-que devuelve la API.
+El alta de prueba se hizo con el nombre «Verificacion Sprint 6» y se retiró
+**solo ese registro** (id 6) al terminar. Las tres fincas existentes no se han
+tocado.
+
+### Incidencia corregida
+
+En la revisión a 912–1000 px, el titular de la portada se solapaba con el recuadro
+de resumen. Se apila la portada a partir de 1024 px (`flex-direction: column` y
+resumen a ancho completo), con lo que el texto ya no se solapa y el resumen queda
+legible. Las capturas se regeneraron con las tres fincas. También fue necesario
+reiniciar el contenedor del frontend: el watcher de Vite no detectó el cambio de
+CSS en el bind mount de Windows.
 
 ### Escritorio y móvil
 
-- Escritorio: 912 px (una columna) y vista de 1300 px (dos columnas).
+- Escritorio: 1000 px (una columna, portada apilada) y 1300 px (dos columnas).
 - Móvil: 390 px, con cabecera compacta, resumen a ancho completo, columnas
   apiladas y tabla desplazable en horizontal.
 - Capturas en `docs/capturas/`: `frontend-escritorio.jpeg`,
@@ -188,6 +213,12 @@ Los tests simulan la API y el mapa: no dependen del backend ni del Catastro real
 selección y leyenda, estados vacíos y de error, responsive y 16 tests. Backend
 adaptado con `estado_catastro` y CORS. Verificado con «Los Pinarejos» y con un alta
 real contra el Catastro. Documentación y capturas actualizadas.
+
+**Revisión final:** las tres fincas se conservan; listado y estadísticas cuadran
+con la API; detalle, mapa y selección correctos; alta sin duplicados (retirado solo
+el registro de prueba); escritorio y móvil revisados; consola sin errores. Corregido
+el solape de la portada entre 912 y 1000 px y regeneradas las capturas con los
+datos actuales.
 
 **No hecho:** `AI_LOG.md` y cierre documental (Sprint 7). No se ha hecho push.
 

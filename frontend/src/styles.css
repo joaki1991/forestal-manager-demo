@@ -1470,7 +1470,17 @@ p {
   }
 
   .portada {
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .portada__resumen {
+    width: 100%;
+  }
+
+  .portada__resumen > div {
+    flex: 1;
   }
 }
 

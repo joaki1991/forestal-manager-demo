@@ -8,7 +8,7 @@ prueba técnica descrita en [`docs/PRUEBA_TECNICA.md`](docs/PRUEBA_TECNICA.md).
 > mapa de parcelas y generar `resultados.json` y `RESULTADOS.md` con datos reales.
 > Falta el cierre documental del Sprint 7.
 
-![Panel principal con Los Pinarejos](docs/capturas/frontend-escritorio.jpeg)
+![Panel principal con las fincas de prueba](docs/capturas/frontend-escritorio.jpeg)
 
 ## Requisitos
 
