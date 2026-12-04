@@ -160,6 +160,30 @@ el solape. El watcher de Vite no había detectado el cambio en el bind mount de
 Windows. Se reinició el contenedor `frontend` y se repitió la comprobación. Queda
 documentado como problema habitual en el README.
 
+### 5.6 Los tests podían apuntar a la base de datos de desarrollo
+
+**Qué ocurría.** El `conftest` de integración fijaba `DATABASE_URL` a
+`<nombre>_test` antes de importar la aplicación, pero solo si se ejecutaba antes
+que cualquier test unitario. `app.db` crea el `engine` al importarse. Si un test
+unitario importaba `app.config` o `app.db` primero, el `engine` quedaba apuntando
+a la base de desarrollo y los fixtures `drop_all` y `TRUNCATE` habrían borrado
+sus datos.
+
+**Cómo se detectó.** En la revisión de seguridad previa al push se importó
+`app.parte_a` y después el `conftest` de integración. La comprobación imprimió
+`base configurada para la app: forestal` frente a
+`base derivada para los tests: forestal_test`. El orden normal de recolección lo
+ocultaba; un orden distinto de los argumentos de `pytest` lo habría destapado.
+
+**Corrección.** Se añadió `backend/tests/conftest.py`, que fija `DATABASE_URL` a
+la base de pruebas antes de importar la aplicación, y un guardián en los fixtures
+que aborta si el `engine` no apunta a una base cuyo nombre termine en `_test`.
+No se tocó ninguna regla de negocio.
+
+**Prueba que lo cubre.** La suite completa pasa con los dos órdenes
+(`pytest tests/unit tests/integration` y `pytest`), y las tres fincas reales
+siguen intactas después. El guardián rechaza `forestal` y acepta `forestal_test`.
+
 ## 6. Qué no se delegó en la IA
 
 - **Los datos reales**: salen del WFS del Catastro al ejecutar el comando, no de

@@ -16,8 +16,9 @@ funcionalidades.
 
 | Archivo | Contenido |
 |---|---|
-| `AI_LOG.md` | Uso de IA, supervisión, verificación y cuatro errores reales documentados |
+| `AI_LOG.md` | Uso de IA, supervisión, verificación y cinco errores reales documentados |
 | `docs/sprints/sprint-07.md` | Este informe |
+| `backend/tests/conftest.py` | Fija `DATABASE_URL` a la base de pruebas antes de importar la aplicación |
 
 **Modificados**
 
@@ -25,19 +26,19 @@ funcionalidades.
 |---|---|
 | `README.md` | Reescritura completa: problema, tecnologías, arquitectura, variables, guía con Docker, guía sin Docker, producción, problemas habituales, endpoints, Parte A, tests, estructura, decisiones y limitaciones |
 | `RESULTADOS.md` | Regenerado por el comando de la Parte A; solo cambia la fecha de ejecución. Los números son idénticos |
-| `backend/tests/integration/conftest.py` | Los tests leen `DATABASE_URL` del `backend/.env` si no está en el entorno, para que la guía sin Docker funcione como se documenta |
+| `backend/tests/integration/conftest.py` | Deriva la base de pruebas de `DATABASE_URL` (o `backend/.env`) y añade un guardián que aborta antes de `drop_all`/`TRUNCATE` si el destino no termina en `_test` |
 
 **Sin cambios**
 
 - `resultados.json`: la nueva ejecución produjo exactamente el mismo contenido.
 - Lógica de negocio y frontend: la auditoría no encontró defectos que justificaran
-  un cambio. El único ajuste de código fue el `conftest.py` de tests.
+  un cambio. Los únicos ajustes de código fueron los `conftest.py` de tests.
 
 ## 3. Criterios de aceptación
 
 | # | Criterio | RF | Resultado |
 |---|---|---|---|
-| 1 | `AI_LOG.md` existe y documenta al menos dos errores reales | RF-12 | ✔ Cuatro casos con evidencia |
+| 1 | `AI_LOG.md` existe y documenta al menos dos errores reales | RF-12 | ✔ Cinco casos con evidencia |
 | 2 | README con descripción, tecnologías, arquitectura y qué haría con más tiempo | RF-12 | ✔ |
 | 3 | README con guía completa de Docker Compose | RF-12 | ✔ |
 | 4 | README con guía completa sin Docker (backend, frontend y PostgreSQL) | RF-12 | ✔ |
@@ -64,6 +65,10 @@ aplicada. Los errores reales incluidos son:
 2. **Teselas CARTO** con «API KEY REQUIRED»; se sustituyeron por OpenStreetMap.
 3. **422 con la lista de errores de FastAPI**; se normalizó a `{"detail": "<texto>"}`.
 4. **Solape de la portada entre 912 y 1000 px**; se apiló la portada desde 1024 px.
+5. **Tests que podían apuntar a la base de desarrollo** si un test unitario
+   importaba la aplicación antes que el `conftest` de integración; se fijó la base
+   de pruebas en un `conftest` global y se añadió un guardián que rechaza cualquier
+   `drop_all` o `TRUNCATE` fuera de una base terminada en `_test`.
 
 Se añadió, además, el falso supuesto del watcher de Vite en Windows, detectado al
 comprobar que la captura seguía mostrando el layout antiguo tras editar el CSS.
@@ -101,11 +106,13 @@ tiempo» que pide el enunciado.
 | Secretos | No hay `.env` versionados; solo `.env.example` con valores de desarrollo |
 | Docker Compose | Arranque desde cero verificado con proyecto y volumen temporales |
 | Código muerto / dependencias | Sin hallazgos que justifiquen cambios |
-| Tests sin Docker | El `conftest.py` solo leía `DATABASE_URL` del entorno; se corrigió para leer también `backend/.env`, con tolerancia a BOM |
+| Tests sin Docker | `DATABASE_URL` se lee de `backend/.env` si no está en el entorno, con tolerancia a BOM |
+| Aislamiento de tests | La base de pruebas se fija antes de importar la app y un guardián rechaza `drop_all`/`TRUNCATE` fuera de `*_test` |
 
-No se detectaron defectos en la lógica de negocio. El único ajuste de código fue el
-`conftest.py` de los tests, necesario para que la guía sin Docker sea real. La otra
-escritura fue la regeneración de `RESULTADOS.md` por el propio comando de la Parte A.
+No se detectaron defectos en la lógica de negocio. Los ajustes de código fueron los
+`conftest.py` de tests, necesarios para que la guía sin Docker sea real y para que
+ninguna ejecución pueda borrar datos de desarrollo. La otra escritura fue la
+regeneración de `RESULTADOS.md` por el propio comando de la Parte A.
 
 ## 5. Tests y comprobaciones
 
@@ -113,14 +120,27 @@ escritura fue la regeneración de `RESULTADOS.md` por el propio comando de la Pa
 
 ```text
 $ docker compose run --rm backend pytest
-72 passed, 1 warning in 13.91s
+72 passed, 1 warning in 6.32s
 
 $ docker compose run --rm backend ruff check .
 All checks passed!
 
 $ docker compose run --rm backend ruff format --check .
-19 files already formatted
+20 files already formatted
 ```
+
+### Aislamiento de la base de datos de pruebas
+
+- `backend/tests/conftest.py` fija `DATABASE_URL` a `forestal_test` antes de que
+  ningún test importe la aplicación, aunque se recolecten antes los unitarios.
+- La suite pasa con los dos órdenes: `pytest` y `pytest tests/unit tests/integration`
+  (**72 passed** en ambos).
+- El guardián de los fixtures rechaza `forestal` y una base nula, y acepta
+  `forestal_test`.
+- Tras las ejecuciones, la base de desarrollo conserva sus **3 fincas** y
+  `forestal_test` queda con **0 filas**.
+- La ejecución sin Docker terminó con código de salida 0 y las tres fincas
+  intactas.
 
 ### Frontend
 
@@ -192,11 +212,12 @@ sin tocar el volumen real:
 
 ## 6. Resumen
 
-**Hecho:** `AI_LOG.md` con cuatro errores reales; README definitivo con guías con y
+**Hecho:** `AI_LOG.md` con cinco errores reales; README definitivo con guías con y
 sin Docker; entregables revisados; auditoría de contrato, CRS, geometrías,
 superficies, Catastro, Parte A y frontend; suite completa, Ruff, TypeScript, build,
 Parte A y arranque desde cero verificados; `conftest.py` corregido para leer
-`backend/.env`; commit del sprint y árbol limpio.
+`backend/.env` y para que los tests nunca puedan borrar datos de desarrollo;
+commit del sprint y árbol limpio.
 
 **No hecho:** push del Sprint 7. No está autorizado todavía. Tampoco se añadieron
 funcionalidades ni se refactorizó código terminado.

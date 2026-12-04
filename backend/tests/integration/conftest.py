@@ -1,50 +1,29 @@
-# ruff: noqa: E402
-"""Configuración compartida de los tests.
+"""Configuración compartida de los tests de integración.
 
-Los tests de integración usan un PostgreSQL real. Se deriva una base de datos
-aparte (`<nombre>_test`) a partir de DATABASE_URL (o del `.env` del directorio de
-trabajo) para no tocar la de desarrollo, y se crea si no existe. La variable se
-fija antes de importar la app para que el engine apunte ahí.
+`tests/conftest.py` ya ha fijado `DATABASE_URL` a la base de pruebas
+(`<nombre>_test`) antes de importar la aplicación. Aquí se crea si no existe, se
+recrea el esquema y se vacía la tabla entre tests. Un guardián impide que los
+fixtures borren datos si el engine no apunta exactamente a esa base.
 """
 
 import os
-from pathlib import Path
-
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
-
-_URL_POR_DEFECTO = "postgresql+psycopg://forestal:forestal@localhost:5439/forestal"
-
-
-def _url_de_entorno() -> str:
-    """DATABASE_URL del entorno o, si no está, del `.env` del directorio actual.
-
-    La aplicación lee `.env` con pydantic-settings, pero este conftest se ejecuta
-    antes de importarla. Sin Docker es habitual configurar solo `backend/.env`;
-    así los tests usan la misma base que la aplicación. La variable de entorno
-    sigue teniendo prioridad.
-    """
-    valor = os.getenv("DATABASE_URL")
-    if valor:
-        return valor
-
-    archivo = Path(".env")
-    if archivo.is_file():
-        # utf-8-sig tolera el BOM que añaden algunos editores de Windows.
-        for linea in archivo.read_text(encoding="utf-8-sig").splitlines():
-            clave, separador, resto = linea.strip().partition("=")
-            if separador and clave == "DATABASE_URL":
-                return resto.strip().strip('"').strip("'")
-
-    return _URL_POR_DEFECTO
-
-
-_url_base = make_url(_url_de_entorno())
-_url_test = _url_base.set(database=f"{_url_base.database}_test")
-os.environ["DATABASE_URL"] = _url_test.render_as_string(hide_password=False)
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+
+_url_test = make_url(os.environ["DATABASE_URL"])
+
+
+def _exigir_base_de_pruebas(destino: str | None) -> None:
+    """Aborta antes de borrar nada si el destino no es la base de pruebas."""
+    if destino != _url_test.database or not (destino or "").endswith("_test"):
+        raise RuntimeError(
+            "Los tests se niegan a borrar datos: el engine apunta a "
+            f"«{destino}» y solo se permite la base de pruebas "
+            f"«{_url_test.database}» (nombre terminado en _test)."
+        )
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -64,6 +43,7 @@ def _base_de_datos() -> None:
 
     # La BD de test es desechable: se recrea el esquema en cada sesión para que
     # los cambios de columnas se apliquen sin Alembic.
+    _exigir_base_de_pruebas(engine.url.database)
     Base.metadata.drop_all(bind=engine)
     init_db()
     yield
@@ -74,6 +54,7 @@ def _base_de_datos() -> None:
 def _tabla_limpia(_base_de_datos: None) -> None:
     from app.db import engine
 
+    _exigir_base_de_pruebas(engine.url.database)
     with engine.begin() as conexion:
         conexion.execute(text("TRUNCATE TABLE fincas RESTART IDENTITY"))
     yield
